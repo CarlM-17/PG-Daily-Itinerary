@@ -4,7 +4,9 @@
   "description": "PG Daily Itinerary Store Visits web app linked to Google Sheets.",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "dev": "node index.js",
+    "build": "node --check index.js"
   },
   "engines": {
     "node": ">=18"
