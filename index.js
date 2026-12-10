@@ -1820,7 +1820,7 @@ app.get("/manifest.webmanifest", (req, res) => {
 
 app.get("/sw.js", (req, res) => {
   res.set("Cache-Control", "no-cache").type("application/javascript").send(`
-const CACHE = "pg-visits-shell-v1";
+const CACHE = "pg-visits-shell-v2";
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(["/", "/app-icon-192.png", "/app-icon-512.png"])));
 });
@@ -2612,7 +2612,7 @@ app.get("/", (req, res) => {
     .tab-button.active { background: var(--accent-dark); border-bottom-color: var(--gold); }
     .tab-button:not(.active):hover { background: #e3eedc; color: var(--accent-dark); box-shadow: none; }
     .table-panel { border-radius: 0; box-shadow: none; }
-    .table-toolbar { background: white; padding: 20px; }
+    .table-toolbar { background: white; padding: 20px; flex-wrap: wrap; }
     .table-toolbar h2 { font-size: 19px; }
     .table-wrap { max-height: 65vh; overscroll-behavior-x: contain; }
     th { background: var(--accent-dark); border-bottom: 2px solid var(--gold); padding: 13px 12px; font-size: 12px; }
@@ -2753,6 +2753,10 @@ app.get("/", (req, res) => {
               <option value="">All stores</option>
             </select>
           </label>
+          <label>
+            Search Store
+            <input id="dailyStoreSearch" type="search" placeholder="Type store keywords" autocomplete="off">
+          </label>
           <button id="clearDailyFiltersButton" class="clear-filter-button" type="button">Clear</button>
         </div>
         <div class="status" id="tableStatus" role="status" aria-live="polite"></div>
@@ -2891,6 +2895,7 @@ app.get("/", (req, res) => {
     const timeSheetTabPanel = document.getElementById("timeSheetTabPanel");
     const dailyDateFilter = document.getElementById("dailyDateFilter");
     const dailyStoreFilter = document.getElementById("dailyStoreFilter");
+    const dailyStoreSearch = document.getElementById("dailyStoreSearch");
     const clearDailyFiltersButton = document.getElementById("clearDailyFiltersButton");
     const summaryMonthFilter = document.getElementById("summaryMonthFilter");
     const timeSheetStartFilter = document.getElementById("timeSheetStartFilter");
@@ -2992,10 +2997,12 @@ app.get("/", (req, res) => {
     function matchesDailyFilters(row) {
       const dateFilter = dailyDateFilter.value;
       const storeFilter = dailyStoreFilter.value;
-      const hasSearchFilter = Boolean(dateFilter || storeFilter);
+      const storeSearch = dailyStoreSearch.value.trim().toLowerCase();
+      const hasSearchFilter = Boolean(dateFilter || storeFilter || storeSearch);
 
       if (dateFilter && row.date !== dateFilter) return false;
       if (storeFilter && row.store !== storeFilter) return false;
+      if (storeSearch && !String(row.store || "").toLowerCase().includes(storeSearch)) return false;
       if (!hasSearchFilter && String(row.date || "").slice(0, 7) !== currentMonthValue()) return false;
 
       return true;
@@ -3008,7 +3015,7 @@ app.get("/", (req, res) => {
       const rows = baseRows;
 
       if (!rows.length) {
-        const message = dailyDateFilter.value || dailyStoreFilter.value
+        const message = dailyDateFilter.value || dailyStoreFilter.value || dailyStoreSearch.value.trim()
           ? "No rows match the current filters."
           : "No Daily Sheet rows found for the current month.";
         dailyTableBody.innerHTML = '<tr><td colspan="6">' + message + '</td></tr>';
@@ -3575,9 +3582,11 @@ app.get("/", (req, res) => {
     timeSheetTabButton.addEventListener("click", () => setActiveTab("timesheet"));
     dailyDateFilter.addEventListener("change", renderDailyTable);
     dailyStoreFilter.addEventListener("change", renderDailyTable);
+    dailyStoreSearch.addEventListener("input", renderDailyTable);
     clearDailyFiltersButton.addEventListener("click", () => {
       dailyDateFilter.value = "";
       dailyStoreFilter.value = "";
+      dailyStoreSearch.value = "";
       renderDailyTable();
     });
     summaryMonthFilter.addEventListener("change", loadSummary);
